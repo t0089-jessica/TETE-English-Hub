@@ -24,3 +24,6 @@ body>header{box-shadow:0 2px 9px #12383c13}
 
 /* Original supplied Kinmen cover; preserve the full image on all screen sizes. */
 .hero-art.kinmen-cover{position:relative;flex:0 0 40%;align-self:stretch;inset:auto;background:#78bafa;opacity:1;display:flex;align-items:center;justify-content:center}.hero-art.kinmen-cover img{display:block;width:100%;height:auto;max-height:380px;object-fit:contain}.hero-text{flex:1 1 60%;min-width:0}@media(max-width:700px){.hero-art.kinmen-cover{width:100%;height:auto;flex:0 0 auto}.hero-art.kinmen-cover img{max-height:320px}.hero-text{flex:0 0 auto}}
+
+/* Paragraph-by-paragraph bilingual reading. */
+.language-controls{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0 15px}.language-controls .btn{min-height:42px;padding:8px 13px}.article-paragraph+.article-paragraph{border-top:1px solid var(--line)}.article-paragraph p[lang="en"]{margin:14px 0}.article-paragraph .paragraph-translation{background:#f3eddf;border-left:3px solid #aa8644;border-radius:0 9px 9px 0;color:#493d2c;padding:11px 13px;margin:0 0 16px;line-height:1.8;font-size:0.94em}.paragraph-translation[hidden]{display:none!important}.passage .article-paragraph .tag{margin-right:5px}@media(max-width:420px){.language-controls .btn{flex:1 1 auto;padding:8px 10px}.article-paragraph .paragraph-translation{padding:9px 11px}}
