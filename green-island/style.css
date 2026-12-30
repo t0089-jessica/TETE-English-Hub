@@ -9,3 +9,11 @@
 @media(max-width:480px){.return-hub{padding:7px 10px!important;min-height:36px;font-size:13px!important}}
 
 body>header{position:sticky;top:0;z-index:10}.header .brand{min-width:0}.header .score{flex-shrink:0}@media(max-width:620px){.header{flex-wrap:wrap;gap:8px;padding:10px 14px}.header .brand{flex:1 0 100%}.header .return-hub{order:1}.header .score{order:2;margin-left:auto}.header .brand strong{font-size:16px}.header .brand small{font-size:12px}.header .brandmark{height:34px;width:34px;flex-shrink:0}}
+
+/* Persistent lesson navigation: all activities remain independently accessible. */
+body>header{box-shadow:0 2px 9px #12383c13}
+#tabs{max-width:1100px;margin:0 auto;padding:0 24px 10px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;overflow:visible}
+#tabs button{min-width:0;font-size:14px;min-height:40px;padding:7px 5px;white-space:normal;line-height:1.2}
+#tabs button span{display:block;margin:3px 0 0;font-size:11px}
+.return-guide{margin:0 0 14px;font-size:14px;min-height:42px}
+@media(max-width:700px){#tabs{grid-template-columns:repeat(3,minmax(0,1fr));padding:0 12px 8px;gap:5px}#tabs button{font-size:13px;min-height:39px;padding:5px 3px}#tabs button span{display:inline;margin-left:3px;font-size:10px}.header{padding:8px 12px;gap:5px}.header .brand{flex:1 1 auto;min-width:0}.header .brand strong{font-size:14px}.header .brand small{font-size:11px}.header .brandmark{width:32px;height:32px}.header .return-hub{order:0;font-size:12px!important;min-height:32px;padding:5px 8px!important}.header .score{order:0;margin-left:0}.header .score strong{font-size:17px}.header .score small{font-size:10px}.header .brand{flex-basis:100%}.header .return-hub{margin-right:auto}}

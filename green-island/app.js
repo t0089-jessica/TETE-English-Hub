@@ -12,9 +12,30 @@ function details(k,i){let q=groups[k][i];return k==="vocab"?{word:q[0],stem:q[1]
 function counts(k){let a=state[k];let correct=Object.keys(a).filter(i=>groups[k][i]&&a[i]===details(k,Number(i)).correct).length;return [correct,Object.keys(a).length,groups[k].length]}
 function summary(){let answered=0,points=0;Object.keys(groups).forEach(k=>{let [p,a,n]=counts(k);answered+=a;points+=p;el("#"+k+"Count").textContent=a+"/"+n});el("#speakingCount").textContent=Object.keys(state.speaking).length+"/5";el("#total").textContent=points+" / "+totalQuestions;el("#progress").style.width=answered/totalQuestions*100+"%";el("#progressLabel").textContent=answered+" / "+totalQuestions+" 題";return {answered,points}}
 function speech(text){if(!("speechSynthesis" in window)){alert("此瀏覽器不支援英文朗讀，請自行朗讀。");return}window.speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=.85;window.speechSynthesis.speak(u)}
-function selectTab(k){tab=k;if(recognizer){try{recognizer.abort()}catch{};recognizer=null}document.querySelectorAll("nav button").forEach(b=>{b.classList.toggle("active",b.dataset.tab===k);b.setAttribute("aria-current",b.dataset.tab===k?"page":"false")});render()}
-document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>selectTab(b.dataset.tab)));
-function render(){summary();if(tab==="magazine")return renderMagazine();if(tab==="speaking")return renderSpeaking();if(tab==="results")return renderResults();renderQuiz(tab)}
+const courseTabs=["magazine","vocab","reading","grammar","speaking","results"];
+function readCourseTab(){const k=location.hash.slice(1);return courseTabs.includes(k)?k:"magazine"}
+function selectTab(k,options={}){
+  if(!courseTabs.includes(k))k="magazine";
+  tab=k;
+  if(recognizer){try{recognizer.abort()}catch{};recognizer=null}
+  if(options.record!==false&&location.hash!=="#"+k)history.pushState(null,"","#"+k);
+  document.querySelectorAll("#tabs button").forEach(b=>{b.classList.toggle("active",b.dataset.tab===k);b.setAttribute("aria-current",b.dataset.tab===k?"page":"false")});
+  render();
+  if(options.scroll!==false){
+    const target=el("#content"),header=document.querySelector("body>header");
+    if(target&&header){const top=target.getBoundingClientRect().top+window.scrollY-header.getBoundingClientRect().height-10;window.scrollTo({top:Math.max(0,top),behavior:"instant"})}
+  }
+}
+document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click",()=>selectTab(b.dataset.tab)));
+window.addEventListener("popstate",()=>{selectTab(readCourseTab(),{record:false})});
+window.addEventListener("hashchange",()=>{if(readCourseTab()!==tab)selectTab(readCourseTab(),{record:false})});
+function render(){
+  summary();
+  if(tab==="magazine")return renderMagazine();
+  if(tab==="speaking")renderSpeaking();else if(tab==="results")renderResults();else renderQuiz(tab);
+  const panel=el("#content .panel");
+  if(panel){const back=document.createElement("button");back.type="button";back.className="btn secondary return-guide";back.textContent="返回原文導讀／活動選單";back.onclick=()=>selectTab("magazine");panel.prepend(back)}
+}
 function renderQuiz(k){const i=state.index[k],n=groups[k].length,d=details(k,i),a=state[k][i],done=a!==undefined;const [p,answered]=counts(k);
 const passage=k==="reading"?'<aside class="passage"><h3>Read the original article</h3><p class="help">雜誌原文 · 點選畫線單字查看詞義。<button id="readAloud" class="btn secondary">朗讀全文</button></p>'+DATA.passageOriginal.map(([l,t])=>'<p><b>'+l+'</b> '+highlight(t)+'</p>').join("")+'<div id="wordDetail" class="word-detail" aria-live="polite">點選單字查看 KK 音標、詞性、中文及例句。</div></aside>':"";
 const tips=k==="grammar"?'<details class="grammar-notes" open><summary>Grammar Guide 國中文法重點</summary>'+grammarNotes()+'</details>':"";
@@ -63,4 +84,4 @@ function renderMagazine(){
   el("#fullSpeech").onclick=()=>speech(reading.map(x=>x[1]).join(" "));
   el("#toVocab").onclick=()=>selectTab("vocab");el("#toReading").onclick=()=>selectTab("reading");el("#toGrammar").onclick=()=>selectTab("grammar");fill();
 }
-render();
+selectTab(readCourseTab(),{record:false,scroll:false});
