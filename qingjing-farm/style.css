@@ -23,3 +23,6 @@ body>header{box-shadow:0 2px 9px #12383c13}
 
 /* Paragraph-by-paragraph bilingual reading. */
 .language-controls{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0 15px}.language-controls .btn{min-height:42px;padding:8px 13px}.article-paragraph+.article-paragraph{border-top:1px solid var(--line)}.article-paragraph p[lang="en"]{margin:14px 0}.article-paragraph .paragraph-translation{background:#e7f2e2;border-left:3px solid #347455;border-radius:0 9px 9px 0;color:#234b38;padding:11px 13px;margin:0 0 16px;line-height:1.8;font-size:0.94em}.paragraph-translation[hidden]{display:none!important}.passage .article-paragraph .tag{margin-right:5px}@media(max-width:420px){.language-controls .btn{flex:1 1 auto;padding:8px 10px}.article-paragraph .paragraph-translation{padding:9px 11px}}
+
+/* Preserve the complete supplied four-season cover. */
+.hero-art.qingjing-cover{background:#f8f8f3;opacity:1}.qingjing-cover img{display:block;width:100%;height:auto;max-height:450px;object-fit:contain}@media(max-width:700px){.hero-art.qingjing-cover{height:auto;min-height:0}.qingjing-cover img{max-height:450px}}
