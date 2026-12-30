@@ -20,3 +20,6 @@ body>header{box-shadow:0 2px 9px #12383c13}
 
 /* Paragraph-by-paragraph bilingual reading. */
 .language-controls{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0 15px}.language-controls .btn{min-height:42px;padding:8px 13px}.article-paragraph+.article-paragraph{border-top:1px solid var(--line)}.article-paragraph p[lang="en"]{margin:14px 0}.article-paragraph .paragraph-translation{background:#e7f2ef;border-left:3px solid var(--sea);border-radius:0 9px 9px 0;color:var(--ink);padding:11px 13px;margin:0 0 16px;line-height:1.8;font-size:0.94em}.paragraph-translation[hidden]{display:none!important}.passage .article-paragraph .tag{margin-right:5px}@media(max-width:420px){.language-controls .btn{flex:1 1 auto;padding:8px 10px}.article-paragraph .paragraph-translation{padding:9px 11px}}
+
+/* Speaking: prominent topic navigation, above and below the answer. */
+.speaking-nav{display:flex;gap:10px;margin:12px 0 14px;align-items:center;justify-content:space-between}.speaking-nav .btn{min-height:44px;flex:1 1 auto}.speaking-nav .btn:disabled{opacity:.45}@media(max-width:420px){.speaking-nav .btn{font-size:15px;padding:10px 12px;min-width:0}}
