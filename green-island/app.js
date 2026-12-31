@@ -77,8 +77,14 @@ try{bilingual=localStorage.getItem("greenIslandArticleLanguage")==="bilingual"}c
 function languageControls(){
   return '<div class="language-controls" role="group" aria-label="文章顯示語言"><button type="button" data-article-language="english" aria-pressed="'+(!bilingual)+'" class="btn '+(!bilingual?'':'secondary')+'">顯示英文</button><button type="button" data-article-language="bilingual" aria-pressed="'+bilingual+'" class="btn '+(bilingual?'':'secondary')+'">顯示中/英文</button></div>';
 }
+const ARTICLE_PLACE_NAMES={"Green Island Lighthouse":"綠島燈塔","Zhaori Hot Spring":"朝日溫泉","Sleeping Beauty Rock":"睡美人岩","Pekingese Dog Rock":"哈巴狗岩","Confucius Rock":"孔子岩"};
+function highlightPlaces(text){
+  const pattern=new RegExp("\\b(?:"+Object.keys(ARTICLE_PLACE_NAMES).join("|")+")\\b","g");
+  let result="",last=0;for(const m of text.matchAll(pattern)){result+=highlight(text.slice(last,m.index))+highlight(m[0])+' <span lang="zh-Hant">('+escape(ARTICLE_PLACE_NAMES[m[0]])+')</span>';last=m.index+m[0].length;}
+  return result+highlight(text.slice(last));
+}
 function articleParagraphs(rows,translations){
-  return rows.map(([n,t],i)=>'<div class="article-paragraph"><p lang="en"><span class="tag">'+escape(n)+'</span> '+highlight(t)+'</p><p lang="zh-Hant" class="paragraph-translation" data-paragraph-translation '+(bilingual?'':'hidden')+'>'+escape(translations[i])+'</p></div>').join("");
+  return rows.map(([n,t],i)=>'<div class="article-paragraph"><p lang="en"><span class="tag">'+escape(n)+'</span> '+highlightPlaces(t)+'</p><p lang="zh-Hant" class="paragraph-translation" data-paragraph-translation '+(bilingual?'':'hidden')+'>'+escape(translations[i])+'</p></div>').join("");
 }
 function bindArticleLanguage(){
   document.querySelectorAll("[data-article-language]").forEach(button=>button.onclick=()=>{
