@@ -77,7 +77,7 @@ try{bilingual=localStorage.getItem("kinmenArticleLanguage")==="bilingual"}catch{
 function languageControls(){
   return '<div class="language-controls" role="group" aria-label="文章顯示語言"><button type="button" data-article-language="english" aria-pressed="'+(!bilingual)+'" class="btn '+(!bilingual?'':'secondary')+'">顯示英文</button><button type="button" data-article-language="bilingual" aria-pressed="'+bilingual+'" class="btn '+(bilingual?'':'secondary')+'">顯示中/英文</button></div>';
 }
-const ARTICLE_PLACE_NAMES={"Shamei Old Street":"沙美老街","Morocco":"摩洛哥","Mont-Saint-Michel":"聖米歇爾山","Zhaishan Tunnel":"翟山坑道"};
+const ARTICLE_PLACE_NAMES={"Shamei Old Street":"沙美老街","Morocco":"摩洛哥","Mont-Saint-Michel":"聖米歇爾山","Zhaishan Tunnel":"翟山坑道","Jiangong Islet":"建功嶼"};
 function highlightPlaces(text){
   const pattern=new RegExp("\\b(?:"+Object.keys(ARTICLE_PLACE_NAMES).join("|")+")\\b","g");
   let result="",last=0;for(const m of text.matchAll(pattern)){result+=highlight(text.slice(last,m.index))+highlight(m[0])+' <span lang="zh-Hant">('+escape(ARTICLE_PLACE_NAMES[m[0]])+')</span>';last=m.index+m[0].length;}
