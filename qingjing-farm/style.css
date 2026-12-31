@@ -26,3 +26,6 @@ body>header{box-shadow:0 2px 9px #12383c13}
 
 /* Preserve the complete supplied four-season cover. */
 .hero-art.qingjing-cover{background:#f8f8f3;opacity:1}.qingjing-cover img{display:block;width:100%;height:auto;max-height:450px;object-fit:contain}@media(max-width:700px){.hero-art.qingjing-cover{height:auto;min-height:0}.qingjing-cover img{max-height:450px}}
+
+/* Speaking: prominent topic navigation, above and below the answer. */
+.speaking-nav{display:flex;gap:10px;margin:12px 0 14px;align-items:center;justify-content:space-between}.speaking-nav .btn{min-height:44px;flex:1 1 auto}.speaking-nav .btn:disabled{opacity:.45}@media(max-width:420px){.speaking-nav .btn{font-size:15px;padding:10px 12px;min-width:0}}
