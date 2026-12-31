@@ -1,0 +1,9 @@
+
+.speaking-audio{margin:18px 0;padding:16px;border:1px solid #c9dedb;border-radius:12px;background:#f4f9f8;min-width:0}
+.speaking-audio h3{margin:0 0 8px;font-size:1.05rem}
+.speaking-audio .audio-label{display:block;font-weight:700;margin:10px 0 6px}
+.speaking-audio input[type=file]{width:100%;max-width:100%;font:inherit;box-sizing:border-box}
+.speaking-audio audio{width:100%;max-width:100%;margin:8px 0}
+.speaking-audio [hidden]{display:none!important}
+textarea[aria-invalid=true]{border:2px solid #b44436}
+.speaking-answer-error{color:#a12922;font-weight:600}
