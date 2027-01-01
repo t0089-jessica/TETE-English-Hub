@@ -20,7 +20,7 @@ const SpeakingSupport=(()=>{
     return acceptable(s);
   }
   function count(state){return Object.values(state.speaking||{}).filter(acceptable).length}
-  let dbPromise,activeUrl=null;
+  let dbPromise,activeUrl=null,activeCapture=null;
   function db(){
     if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
       if(!window.indexedDB){reject(Error("IndexedDB unavailable"));return}
@@ -39,37 +39,80 @@ const SpeakingSupport=(()=>{
       tr.oncomplete=()=>resolve(result);tr.onerror=()=>reject(tr.error);tr.onabort=()=>reject(tr.error);
     });
   }
-  function unmount(){if(activeUrl){URL.revokeObjectURL(activeUrl);activeUrl=null}}
-  const markup='<section class="speaking-audio" aria-labelledby="speaking-audio-title"><h3 id="speaking-audio-title">口說音檔（選填）</h3><p class="help">選擇本機錄音檔（MP3、M4A、WAV、OGG、WebM、AAC、FLAC，最多 25 MB）。每題可保留一個音檔，僅儲存在此裝置，並不會傳送給老師。仍須輸入英文文字才能完成本題。</p><label class="audio-label" for="speakingAudioFile">選擇口說音檔</label><input type="file" id="speakingAudioFile" accept="audio/*,.mp3,.m4a,.wav,.ogg,.webm,.aac,.flac" aria-describedby="speakingAudioStatus"><p id="speakingAudioStatus" class="help" role="status">正在讀取本題音檔…</p><div id="speakingAudioPreview" hidden><audio id="speakingAudioPlayer" controls preload="metadata"></audio><div class="taskline"><a id="speakingAudioDownload" class="btn secondary" download>下載音檔</a><button id="speakingAudioDelete" type="button" class="btn secondary">刪除音檔</button></div></div></section>';
+  function revokePreview(){if(activeUrl){URL.revokeObjectURL(activeUrl);activeUrl=null}}
+  function unmount(){revokePreview();if(activeCapture){const capture=activeCapture;activeCapture=null;capture.finish();}}
+  const markup='<section class="speaking-audio" aria-labelledby="speaking-audio-title"><h3 id="speaking-audio-title">本題口說音檔（每題獨立）</h3><p class="help">每完成一題即可錄製或選擇該題音檔，不需要等五題全部完成。音檔目前僅暫存於此裝置，尚未傳送至教師的 Google Drive。</p><div class="taskline"><button id="speakingAudioRecord" type="button" class="btn secondary">錄製本題音檔</button><button id="speakingAudioStop" type="button" class="btn secondary" disabled>停止錄音</button><strong id="speakingAudioRecording" role="status" hidden style="color:#a32020">● 錄音中</strong></div><label class="audio-label" for="speakingAudioFile">或選擇本題口說音檔（25 MB 以內）</label><input type="file" id="speakingAudioFile" accept="audio/*,.mp3,.m4a,.wav,.ogg,.webm,.aac,.flac" aria-describedby="speakingAudioStatus"><p id="speakingAudioStatus" class="help" role="status">正在讀取本題音檔…</p><div id="speakingAudioPreview" hidden><audio id="speakingAudioPlayer" controls preload="metadata"></audio><div class="taskline"><a id="speakingAudioDownload" class="btn secondary" download>下載本題音檔</a><button id="speakingAudioDelete" type="button" class="btn secondary">刪除本題音檔</button></div></div></section>';
   function mount(course,i){
-    const input=document.querySelector("#speakingAudioFile"),status=document.querySelector("#speakingAudioStatus"),preview=document.querySelector("#speakingAudioPreview"),player=document.querySelector("#speakingAudioPlayer"),download=document.querySelector("#speakingAudioDownload"),remove=document.querySelector("#speakingAudioDelete");
+    const input=document.querySelector("#speakingAudioFile"),status=document.querySelector("#speakingAudioStatus"),preview=document.querySelector("#speakingAudioPreview"),player=document.querySelector("#speakingAudioPlayer"),download=document.querySelector("#speakingAudioDownload"),remove=document.querySelector("#speakingAudioDelete"),recordButton=document.querySelector("#speakingAudioRecord"),stopButton=document.querySelector("#speakingAudioStop"),indicator=document.querySelector("#speakingAudioRecording"),speechMic=document.querySelector("#mic");
     if(!input)return;
-    const key=course+":"+i;let current=null;
+    const key=course+":"+i, q=i+1;let current=null,busy=false,capture=null;
+    const live=()=>input.isConnected;
+    const setStatus=t=>{if(live())status.textContent=t};
+    function setBusy(value){busy=value;if(live()){input.disabled=value;remove.disabled=value;recordButton.disabled=value;}}
     function show(record){
-      if(!input.isConnected)return;
-      unmount();current=record;
-      if(!record){preview.hidden=true;player.removeAttribute("src");download.removeAttribute("href");status.textContent="尚未選擇音檔。";return}
-      activeUrl=URL.createObjectURL(record.file);player.src=activeUrl;download.href=activeUrl;download.download=record.name;preview.hidden=false;status.textContent="已儲存："+record.name;
+      if(!live())return;
+      revokePreview();current=record;
+      if(!record){preview.hidden=true;player.removeAttribute("src");download.removeAttribute("href");setStatus("第 "+q+" 題尚未儲存音檔。");return}
+      activeUrl=URL.createObjectURL(record.file);player.src=activeUrl;download.href=activeUrl;download.download=record.name;preview.hidden=false;setStatus("✓ 第 "+q+" 題音檔已儲存於本機，可直接前往下一題。尚未雲端繳交。");
     }
-    input.disabled=true;
-    operation("readonly",s=>s.get(key)).then(show).catch(()=>{if(input.isConnected)status.textContent="無法讀取本機音檔儲存空間。請確認瀏覽器允許本機儲存。"}).finally(()=>{if(input.isConnected)input.disabled=false});
+    function recordingUI(active){
+      if(!live())return;
+      indicator.hidden=!active;recordButton.textContent=active?"🎙 錄音中":"錄製本題音檔";stopButton.disabled=!active;
+      if(speechMic)speechMic.disabled=active;
+    }
+    async function saveFile(f,name){
+      setBusy(true);setStatus("正在儲存第 "+q+" 題音檔…");
+      try{const record={file:f,name};await operation("readwrite",s=>s.put(record,key));show(record)}
+      catch{if(live()){current={file:f,name};revokePreview();activeUrl=URL.createObjectURL(f);player.src=activeUrl;download.href=activeUrl;download.download=name;preview.hidden=false;setStatus("本機永久儲存失敗，請先下載第 "+q+" 題音檔。");}}
+      finally{setBusy(false);}
+    }
+    setBusy(true);
+    operation("readonly",s=>s.get(key)).then(show).catch(()=>setStatus("無法讀取本機音檔儲存空間。請確認瀏覽器允許本機儲存。")).finally(()=>setBusy(false));
     input.onchange=async()=>{
-      const f=input.files&&input.files[0];input.value="";if(!f)return;
-      if(!(/\.(mp3|m4a|wav|ogg|webm|aac|flac)$/i.test(f.name)||f.type.startsWith("audio/"))||f.size===0||f.size>25*1024*1024){status.textContent="請選擇非空白、25 MB 以下的音訊檔案。";return}
-      if(f.type&&!f.type.startsWith("audio/")&&!["application/octet-stream","video/webm","video/mp4","application/ogg"].includes(f.type)){status.textContent="不支援此檔案類型，請選擇音訊檔案。";return}
-      input.disabled=true;remove.disabled=true;status.textContent="正在儲存音檔…";
-      try{const record={file:f,name:f.name};await operation("readwrite",s=>s.put(record,key));show(record)}
-      catch{if(input.isConnected)status.textContent="音檔未儲存成功，請確認裝置有足夠空間或改用較小的音檔。"}
-      finally{if(input.isConnected){input.disabled=false;remove.disabled=false}}
+      const f=input.files&&input.files[0];input.value="";if(!f||busy)return;
+      if(!(/\.(mp3|m4a|wav|ogg|webm|aac|flac)$/i.test(f.name)||f.type.startsWith("audio/"))||f.size===0||f.size>25*1024*1024){setStatus("請選擇非空白、25 MB 以下的音訊檔案。");return}
+      if(f.type&&!f.type.startsWith("audio/")&&!["application/octet-stream","video/webm","video/mp4","application/ogg"].includes(f.type)){setStatus("不支援此檔案類型，請選擇音訊檔案。");return}
+      if(current&&!confirm("以此音檔取代第 "+q+" 題原有音檔？"))return;
+      const ext=(f.name.match(/\.[a-z0-9]+$/i)||[""])[0];await saveFile(f,course+"_Q"+q+ext);
     };
+    recordButton.onclick=async()=>{
+      if(busy||capture)return;
+      if(speechMic?.disabled){setStatus("請先等上方英文語音辨識結束，再錄製本題音檔。");return;}
+      if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){setStatus("此瀏覽器不支援直接錄音，請使用手機錄音機，再選擇本題的音檔。");return;}
+      if(current&&!confirm("重新錄製第 "+q+" 題？新錄音成功後才會取代原音檔。"))return;
+      setBusy(true);if(speechMic)speechMic.disabled=true;recordButton.textContent="等待麥克風授權…";setStatus("請允許麥克風權限。");
+      let stream,recorder,timer,closed=false,failed=false,chunks=[];
+      const stopTracks=()=>stream?.getTracks().forEach(t=>t.stop());
+      const finish=()=>{closed=true;if(timer)clearTimeout(timer);if(recorder&&recorder.state!=="inactive"){try{recorder.stop()}catch{stopTracks()}}else stopTracks();recordingUI(false);};
+      capture={finish};activeCapture=capture;
+      try{
+        stream=await navigator.mediaDevices.getUserMedia({audio:true});
+        if(closed||!live()){stopTracks();return;}
+        const mime=["audio/webm;codecs=opus","audio/mp4","audio/webm","audio/ogg"].find(t=>MediaRecorder.isTypeSupported(t));
+        recorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});
+        recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+        recorder.onstart=()=>{if(!closed&&live()){recordingUI(true);setStatus("錄音中，請說出第 "+q+" 題的英文回答。");}};
+        recorder.onerror=()=>{failed=true;finish();if(activeCapture===capture)activeCapture=null;capture=null;setStatus("錄音失敗，請重新錄製或選擇音檔。");setBusy(false);};
+        recorder.onstop=async()=>{
+          stopTracks();if(timer)clearTimeout(timer);if(activeCapture===capture)activeCapture=null;capture=null;recordingUI(false);
+          if(failed){setBusy(false);return;}
+          const type=recorder.mimeType||"audio/webm",blob=new Blob(chunks,{type});
+          if(!blob.size||blob.size>25*1024*1024){setStatus("錄音未成功或超過 25 MB，請重新錄製。");setBusy(false);return;}
+          const ext=type.includes("mp4")?"m4a":type.includes("ogg")?"ogg":"webm";await saveFile(blob,course+"_Q"+q+"."+ext);
+        };
+        recorder.start();if(recorder.state==="recording"){recordingUI(true);setStatus("錄音中，請說出第 "+q+" 題的英文回答。");}
+        timer=setTimeout(()=>{finish();setStatus("已達 2 分鐘，正在儲存本題音檔…");},120000);
+      }catch{stopTracks();if(activeCapture===capture)activeCapture=null;capture=null;recordingUI(false);setBusy(false);setStatus("無法取得麥克風，請確認權限或選擇已錄製的音檔。");}
+    };
+    stopButton.onclick=()=>{if(capture){capture.finish();setStatus("錄音已結束，正在儲存第 "+q+" 題音檔…");}};
     remove.onclick=async()=>{
-      if(!current||!confirm("確定刪除本題的音檔嗎？"))return;
-      input.disabled=true;remove.disabled=true;
+      if(!current||busy||!confirm("確定刪除本題的音檔嗎？"))return;
+      setBusy(true);
       try{await operation("readwrite",s=>s.delete(key));show(null)}
-      catch{if(input.isConnected)status.textContent="刪除失敗，請再試一次。"}
-      finally{if(input.isConnected){input.disabled=false;remove.disabled=false}}
+      catch{setStatus("刪除失敗，請再試一次。")}
+      finally{setBusy(false);}
     };
-    player.onerror=()=>{if(current&&input.isConnected)status.textContent="已儲存："+current.name+"（此瀏覽器可能不支援播放格式，可下載播放。）"};
+    player.onerror=()=>{if(current&&live())setStatus("已儲存第 "+q+" 題（此瀏覽器可能無法播放此格式，可下載播放）。")};
   }
   function clearCourse(course,number){return operation("readwrite",s=>{for(let i=0;i<number;i++)s.delete(course+":"+i)})}
   // Browser voices vary by device. Prefer recognizable English female voices.
