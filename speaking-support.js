@@ -72,5 +72,31 @@ const SpeakingSupport=(()=>{
     player.onerror=()=>{if(current&&input.isConnected)status.textContent="已儲存："+current.name+"（此瀏覽器可能不支援播放格式，可下載播放。）"};
   }
   function clearCourse(course,number){return operation("readwrite",s=>{for(let i=0;i<number;i++)s.delete(course+":"+i)})}
-  return {acceptable,hint,setupState,draft,count,markup,mount,unmount,clearCourse};
+  // Browser voices vary by device. Prefer recognizable English female voices.
+  const femaleVoice=/(\bfemale\b|\b(samantha|zira|aria|jenny|ana|ava|emma|sonia|libby|susan|hazel|karen|moira|tessa|fiona|victoria|allison|joanna|salli|kendra|kimberly|ivy|nicole|amy|olivia|serena|kate|veena|sara|nancy|michelle|meredith|linda|jane|cora|jessica|luna|nora)\b)/i;
+  const maleVoice=/(\bmale\b|\b(david|mark|guy|ryan|daniel|alex|fred|tom|aaron|james|george|oliver|thomas|brian|davis|eric|roger|andrew|brian|christopher|matthew|william|liam|charlie)\b)/i;
+  function promptVoice(voices){
+    const english=voices.filter(v=>/^en(?:[-_]|$)/i.test(v.lang));
+    const score=v=>{const name=v.name||"";const label=name.replace(/\bfemale\b/ig,"");
+      if(maleVoice.test(label))return -100;
+      return (femaleVoice.test(name)?100:/^Google UK English Female$/i.test(name)?100:/^Google US English$/i.test(name)?60:0)+(/^en[-_]US$/i.test(v.lang)?10:0)+(v.localService?1:0);
+    };
+    const ranked=english.slice().sort((a,b)=>score(b)-score(a));
+    const match=ranked.find(v=>score(v)>=60);
+    return {voice:match||ranked[0]||null,preferred:!!match};
+  }
+  function speakPrompt(text){
+    const status=document.querySelector("#promptVoiceStatus");
+    if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){if(status)status.textContent="此瀏覽器不支援英文朗讀。";return;}
+    const synth=window.speechSynthesis;
+    const {voice,preferred}=promptVoice(synth.getVoices());
+    const u=new SpeechSynthesisUtterance(text);
+    if(voice){u.voice=voice;u.lang=voice.lang}else u.lang="en-US";
+    u.volume=1;u.rate=.78;u.pitch=1;
+    if(status)status.textContent=preferred?"英文女聲優先 · 最大朗讀音量":"本裝置未辨識到英文女聲，暫用系統英文語音。可於裝置的文字轉語音設定新增英文女聲。";
+    u.onerror=e=>{if(status&&!["canceled","interrupted"].includes(e.error))status.textContent="無法播放，請確認裝置語音及媒體音量設定。"};
+    synth.cancel();synth.speak(u);
+  }
+  if(typeof window!=="undefined"&&window.speechSynthesis)window.speechSynthesis.getVoices();
+  return {speakPrompt,acceptable,hint,setupState,draft,count,markup,mount,unmount,clearCourse};
 })();
